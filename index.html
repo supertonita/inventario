@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Inventario Renta - Corinto</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --bg-1: #eef4ff;
+            --bg-2: #dce8ff;
+            --surface: rgba(255, 255, 255, 0.88);
+            --surface-solid: #ffffff;
+            --ink: #0f172a;
+            --muted: #64748b;
+            --accent: #2563eb;
+            --accent-2: #1d4ed8;
+            --dark-widget: #0b1324;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --border: rgba(148, 163, 184, 0.25);
+            --shadow-neu: 10px 10px 24px rgba(148, 163, 184, 0.22), -8px -8px 20px rgba(255, 255, 255, 0.9);
+        }
+
+        body.dark {
+            --bg-1: #070d19;
+            --bg-2: #0f1b33;
+            --surface: rgba(17, 27, 46, 0.9);
+            --surface-solid: #111b2e;
+            --ink: #f1f5f9;
+            --muted: #94a3b8;
+            --dark-widget: #050912;
+            --border: rgba(148, 163, 184, 0.16);
+            --shadow-neu: 10px 10px 24px rgba(2, 6, 23, 0.65), -6px -6px 16px rgba(30, 41, 59, 0.25);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+            margin: 0;
+            color: var(--ink);
+            min-height: 100vh;
+            background: radial-gradient(circle at 12% 10%, var(--bg-2), transparent 45%),
+                        radial-gradient(circle at 90% 85%, #bfdbfe, transparent 42%),
+                        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+            background-attachment: fixed;
+        }
+
+        /* Orbes decorativos estilo imagen 1 */
+        .orb {
+            position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.7), rgba(59,130,246,0.18));
+            box-shadow: inset 2px 2px 8px rgba(255,255,255,0.8), 0 14px 30px rgba(37,99,235,0.12);
+        }
+        body.dark .orb { background: linear-gradient(135deg, rgba(37,99,235,0.22), rgba(15,23,42,0.1)); box-shadow: none; }
+        .orb-1 { width: 210px; height: 210px; top: -60px; left: -60px; }
+        .orb-2 { width: 130px; height: 130px; top: 28%; right: -45px; }
+        .orb-3 { width: 240px; height: 240px; bottom: -90px; left: -70px; }
+
+        /* LOGIN PRO (inspirado en image_0b1d21.jpg) */
+        #login-screen {
+            position: fixed; inset: 0; z-index: 1000;
+            display: flex; align-items: center; justify-content: center; padding: 22px;
+            background: radial-gradient(circle at 15% 12%, #dbeafe, transparent 45%),
+                        radial-gradient(circle at 88% 82%, #c7d2fe, transparent 45%),
+                        linear-gradient(165deg, #f3f7ff, #e2ecff);
+        }
+        body.dark #login-screen {
+            background: radial-gradient(circle at 15% 12%, #172554, transparent 45%),
+                        linear-gradient(165deg, #070d19, #0f172a);
+        }
+        .theme-toggle {
+            position: fixed; top: 18px; right: 18px; z-index: 1100;
+            width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--border);
+            background: var(--surface); color: var(--ink); font-size: 1.1rem;
+            box-shadow: var(--shadow-neu); cursor: pointer; display: grid; place-items: center;
+        }
+        .login-card {
+            position: relative; z-index: 2; width: 100%; max-width: 390px;
+            padding: 28px 24px; border-radius: 32px;
+            background: var(--surface); backdrop-filter: blur(18px);
+            border: 1px solid var(--border); box-shadow: var(--shadow-neu); text-align: center;
+        }
+        .brand-cube {
+            width: 82px; height: 82px; margin: 0 auto 14px; border-radius: 26px;
+            background: linear-gradient(145deg, #ffffff, #dbeafe);
+            box-shadow: 8px 8px 18px rgba(37,99,235,0.16), -6px -6px 14px rgba(255,255,255,0.95);
+            display: grid; place-items: center; font-size: 2.1rem;
+        }
+        body.dark .brand-cube { background: linear-gradient(145deg, #1e293b, #0f172a); box-shadow: none; }
+        .login-title { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
+        .login-sub { margin: 4px 0 20px; font-size: 0.88rem; color: var(--muted); }
+
+        .neu-field {
+            position: relative; display: flex; align-items: center; gap: 10px;
+            background: var(--surface-solid); border: 1px solid var(--border);
+            border-radius: 20px; padding: 4px 14px; margin-bottom: 12px;
+            box-shadow: inset 2px 2px 6px rgba(148,163,184,0.14);
+        }
+        body.dark .neu-field { box-shadow: none; }
+        .neu-field span.ico { color: var(--muted); font-size: 1rem; }
+        .neu-field input, .neu-field select {
+            width: 100%; border: none; background: transparent; color: var(--ink);
+            padding: 12px 4px; font-size: 0.98rem; outline: none;
+        }
+        .eye-btn {
+            background: transparent !important; border: none !important; color: var(--muted);
+            width: auto !important; padding: 6px !important; margin: 0 !important; cursor: pointer;
+        }
+        .login-meta {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.82rem; color: var(--muted); margin: 4px 4px 18px;
+        }
+        .login-meta label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .btn-pill-login {
+            width: 100%; padding: 15px 22px; border-radius: 999px; border: none;
+            background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+            color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 12px 24px rgba(37,99,235,0.35);
+        }
+        .login-footer-tags {
+            margin-top: 20px; font-size: 0.7rem; letter-spacing: 0.14em;
+            color: var(--muted); text-transform: uppercase; font-weight: 600;
+        }
+
+        /* PANTALLA PRINCIPAL BENTO ) */
+        .app-shell { position: relative; z-index: 1; max-width: 720px; margin: auto; padding: 16px 15px 40px; display: none; }
+        .hero-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+        .hero-greet { font-size: 0.9rem; color: var(--muted); margin: 0; }
+        .hero-name { font-size: 1.85rem; font-weight: 900; margin: 2px 0; letter-spacing: -0.03em; }
+        .hero-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+        .chip {
+            font-size: 0.75rem; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+            background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+        }
+
+        .bento-grid { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: start; }
+        .rail {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 28px;
+            padding: 10px 8px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow-neu);
+        }
+        .rail-btn {
+            width: 100%; background: transparent; border: none; color: var(--muted);
+            padding: 10px 4px; border-radius: 20px; cursor: pointer; font-size: 0.72rem; font-weight: 700;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        .rail-btn.active, .rail-btn:hover { background: var(--dark-widget); color: #fff; }
+        .rail-btn i { font-style: normal; font-size: 1.15rem; }
+
+        .main-col { display: flex; flex-direction: column; gap: 12px; }
+        .ring-widget {
+            background: var(--dark-widget); color: #fff; border-radius: 32px; padding: 20px;
+            box-shadow: var(--shadow-neu); display: flex; align-items: center; justify-content: space-between; gap: 14px;
+        }
+        .ring-circle {
+            width: 112px; height: 112px; border-radius: 50%; flex-shrink: 0;
+            background: conic-gradient(#3b82f6 var(--pct, 0%), rgba(255,255,255,0.12) 0);
+            display: grid; place-items: center; position: relative;
+        }
+        .ring-circle::after {
+            content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--dark-widget);
+        }
+        .ring-text { position: relative; z-index: 1; text-align: center; }
+        .ring-text b { display: block; font-size: 1.35rem; }
+        .ring-text span { font-size: 0.68rem; color: #94a3b8; }
+        .ring-meta small { color: #93c5fd; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+        .ring-meta h3 { margin: 4px 0 6px; font-size: 1.35rem; }
+        .ring-meta p { margin: 0; font-size: 0.82rem; color: #cbd5e1; }
+
+        .mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .bento-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 26px;
+            padding: 16px; box-shadow: var(--shadow-neu); position: relative;
+        }
+        .bento-card b.big { display: block; font-size: 1.35rem; color: var(--accent); }
+        .bento-card span.lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+
+        #reader { width: 100% !important; border-radius: 20px; overflow: hidden; background: #000; }
+        .scan-status { margin-top: 10px; font-size: 0.86rem; color: var(--muted); text-align: center; font-weight: 700; }
+
+        .input-group { margin: 10px 0; text-align: left; }
+        .input-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+        .input-group input {
+            width: 100%; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--border);
+            background: var(--surface-solid); color: var(--ink); font-size: 0.96rem; outline: none;
+        }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+        button.act { width: 100%; padding: 12px 14px; border: none; border-radius: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; font-size: 0.94rem; }
+        button.act:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-green { background: var(--green); color: #fff; }
+        .btn-amber { background: var(--amber); color: #0f172a; }
+        .btn-blue { background: var(--accent); color: #fff; }
+        .btn-gray { background: #64748b; color: #fff; }
+
+        .card { display: none; text-align: center; }
+        #admin-panel { display: none; border: 2px dashed var(--accent); }
+        .progress-container { width: 100%; background: rgba(148,163,184,0.25); border-radius: 999px; margin: 10px 0; display: none; height: 18px; overflow: hidden; }
+        #prog-bar { height: 100%; background: var(--green); width: 0%; transition: width 0.25s; }
+        #monitor-consola { background: #050912; color: #38bdf8; font-family: monospace; font-size: 0.75rem; padding: 10px; border-radius: 14px; margin-top: 10px; height: 120px; overflow-y: auto; display: none; text-align: left; }
+
+        .search-results-box {
+            position: absolute; background: var(--surface-solid); border: 1px solid var(--border); border-radius: 16px;
+            max-height: 220px; overflow-y: auto; width: calc(100% - 32px); z-index: 100;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.18); display: none; margin-top: 6px;
+        }
+        .search-result-item { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; text-align: left; font-size: 0.88rem; }
+        .search-result-item:hover { background: rgba(59,130,246,0.12); }
+        .item-code { font-size: 0.74rem; color: var(--muted); }
+
+        @media (max-width: 540px) {
+            .bento-grid { grid-template-columns: 1fr; }
+            .rail { flex-direction: row; border-radius: 22px; }
+        }
+
+        #pdf-report-area { display: none; }
+        @media print {
+            body > *:not(#pdf-report-area) { display: none !important; }
+            #pdf-report-area { display: block !important; padding: 16px; font-family: Arial, sans-serif; color: #111; background: #fff; }
+            #pdf-report-area h1 { font-size: 18px; margin: 0 0 4px; }
+            #pdf-report-area .meta { font-size: 12px; color: #475569; margin-bottom: 12px; }
+            #pdf-report-area table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            #pdf-report-area th, #pdf-report-area td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
+            #pdf-report-area th.num, #pdf-report-area td.num { text-align: right; }
+            #pdf-report-area tfoot td { font-weight: bold; background: #f1f5f9; }
+        }
+    </style>
+</head>
+<body>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
+
+    <!-- LOGIN -->
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="brand-cube"></div>
+            <h1 class="login-title">Sucursal  Corinto</h1>
+            <p class="login-sub">Super Toñita </p>
+
+            <div class="neu-field">
+                <span class="ico"></span>
+                <select id="colaborador-select">
+                    <option value="Supervisor">Supervisor Francisco </option>
+                    <option value="Colaborador 1">Jessi</option>
+                    <option value="Colaborador 2">Jorge Reyes </option>
+                    <option value="Colaborador 3">Marcos</option>
+                    <option value="Colaborador 4">Daniel</option>
+                    <option value="Colaborador 5">Colaborador 5</option>
+                </select>
+            </div>
+
+            <div class="neu-field">
+                <span class="ico">📍</span>
+                <input type="text" id="zona-input" placeholder="">
+            </div>
+
+            <div class="neu-field">
+                <span class="ico">🔒</span>
+                <input type="password" id="pin" placeholder="">
+                <button type="button" class="eye-btn" onclick="togglePin()"></button>
+            </div>
+
+            <div class="login-meta">
+                <label><input type="checkbox" id="remember-me" checked> Recordar sesión</label>
+                <span>Solo barras</span>
+            </div>
+
+            <button onclick="access()" class="btn-pill-login">
+                <span>Ingresar al conteo</span>
+                <span>→</span>
+            </button>
+
+            <div class="login-footer-tags">ESCANEAR · CONTAR · EXPORTAR PDF</div>
+        </div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL -->
+    <div class="app-shell" id="app-shell">
+        <div class="hero-header">
+            <div>
+                <p class="hero-greet" id="hero-date">Corinto, El Salvador</p>
+                <h1 class="hero-name" id="hero-user">Supervisor</h1>
+                <div class="hero-chips">
+                    <span class="chip" id="hero-zona">General</span>
+                    <span class="chip">DB: inventario_renta_corinto</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="bento-grid">
+            <nav class="rail">
+                <button class="rail-btn active" id="nav-scan" onclick="irSeccion('scan')"><i>📷</i>Escáner</button>
+                <button class="rail-btn" id="nav-search" onclick="irSeccion('search')"><i>🔎</i>Buscar</button>
+                <button class="rail-btn" onclick="cargarCatalogoCache(true)"><i>↻</i>Sync</button>
+                <button class="rail-btn" id="nav-admin" style="display:none;" onclick="irSeccion('admin')"><i>📄</i>Renta</button>
+            </nav>
+
+            <div class="main-col">
+                <!-- Widget circular oscuro estilo imagen 2 -->
+                <div class="ring-widget">
+                    <div class="ring-circle" id="ring-pct" style="--pct:0%;">
+                        <div class="ring-text">
+                            <b id="stat-pct">0%</b>
+                            <span>Avance</span>
+                        </div>
+                    </div>
+                    <div class="ring-meta">
+                        <small>Valor estimado</small>
+                        <h3 id="stat-valor">$0.00</h3>
+                        <p><span id="stat-contados">0</span> de <span id="stat-total">0</span> contados · Mis: <b id="stat-mios">0</b></p>
+                    </div>
+                </div>
+
+                <div class="mini-row">
+                    <div class="bento-card">
+                        <b class="big" id="mini-pendientes">0</b>
+                        <span class="lbl">Pendientes por revisar</span>
+                    </div>
+                    <div class="bento-card">
+                        <b class="big" id="mini-modo">BARRAS</b>
+                        <span class="lbl">EAN / UPC / CODE-128</span>
+                    </div>
+                </div>
+
+                <!-- Escáner -->
+                <div class="bento-card" id="sec-scan">
+                    <div id="reader"></div>
+                    <div id="scan-status" class="scan-status">Esperando código de barras...</div>
+                </div>
+
+                <!-- Búsqueda -->
+                <div class="bento-card" id="sec-search">
+                    <div class="input-group" style="margin:0;">
+                        <label>🔍 Buscar por código o nombre</label>
+                        <input type="text" id="search-name-input" placeholder="Escribe código o nombre del producto..." oninput="buscarPorNombre(this.value)" onkeydown="if(event.key==='Enter') buscarManual()" autocomplete="off">
+                    </div>
+                    <div id="name-results-box" class="search-results-box"></div>
+                    <button class="act btn-blue" onclick="buscarManual()">Buscar código exacto</button>
+                </div>
+
+                <!-- Tarjeta producto encontrado -->
+                <div id="result-card" class="bento-card card">
+                    <h2 id="res-nombre" style="margin:0 0 10px;"></h2>
+                    <div class="row-2">
+                        <div class="input-group"><label>💰 Precio ($)</label><input type="number" id="res-precio-input" step="0.01" min="0"></div>
+                        <div class="input-group"><label>📉 Costo ($)</label><input type="number" id="res-costo-input" step="0.01" min="0"></div>
+                    </div>
+                    <div class="row-2">
+                        <div class="input-group"><label>📦 Stock actual</label><input type="number" id="res-stock-input" step="0.01" min="0"></div>
+                        <div class="input-group"><label>➕ Sumar tramo</label><input type="number" id="res-sumar-input" step="0.01" min="0" placeholder="Ej. 6"></div>
+                    </div>
+                    <p id="res-id" class="item-code"></p>
+                    <div class="row-2">
+                        <button class="act btn-amber" onclick="guardarConteo(true)">➕ SUMAR</button>
+                        <button class="act btn-green" onclick="guardarConteo(false)">💾 FIJAR</button>
+                    </div>
+                    <button class="act btn-gray" onclick="resetScanner()">CONTINUAR</button>
+                </div>
+
+                <!-- Tarjeta producto nuevo -->
+                <div id="create-card" class="bento-card card">
+                    <h2 style="color:#ef4444; margin:0 0 6px;">NO ESTÁ EN LA BASE</h2>
+                    <p id="create-id" class="item-code"></p>
+                    <div class="input-group"><label>Nombre</label><input type="text" id="new-nombre"></div>
+                    <div class="row-2">
+                        <div class="input-group"><label>Precio ($)</label><input type="number" id="new-precio" step="0.01" min="0" value="0"></div>
+                        <div class="input-group"><label>Costo ($)</label><input type="number" id="new-costo" step="0.01" min="0" value="0"></div>
+                    </div>
+                    <div class="input-group"><label>Cantidad contada</label><input type="number" id="new-stock" step="0.01" min="0" value="1"></div>
+                    <button class="act btn-green" onclick="guardarNuevoProducto()">🚀 AGREGAR AL CONTEO</button>
+                    <button class="act btn-gray" onclick="resetScanner()">CANCELAR</button>
+                </div>
+
+                <!-- Panel Admin / Renta -->
+                <div class="bento-card" id="admin-panel">
+                    <h3 style="margin:0 0 10px;">Cierre y Exportación · Corinto</h3>
+                    <div class="row-2">
+                        <button class="act btn-green" onclick="exportarPDFRenta()">📄 PDF RENTA</button>
+                        <button class="act btn-blue" onclick="downloadExcel()">📊 EXCEL</button>
+                    </div>
+                    <hr style="margin:14px 0; border:0; border-top:1px solid var(--border);">
+                    <h4 style="margin:0 0 6px;">Subir base (CSV, XLSX o XLS)</h4>
+                    <input type="file" id="baseFile" accept=".csv,.xlsx,.xls" style="margin-bottom:8px; width:100%;">
+                    <div id="prog-container" class="progress-container"><div id="prog-bar"></div></div>
+                    <button class="act btn-blue" id="upload-btn" onclick="uploadBaseFile()">⬆️ CARGAR BASE</button>
+                    <div id="monitor-consola"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pdf-report-area"></div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyA0DtznUYQLnCC94MvLRDFi-bOsPslCxbA",
+            authDomain: "scarner-dc97a.firebaseapp.com",
+            projectId: "scarner-dc97a",
+            storageBucket: "scarner-dc97a.firebasestorage.app",
+            messagingSenderId: "457706973960",
+            appId: "1:457706973960:web:017a2bb1997748080c1abd"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const COL_INVENTARIO = "inventario_renta_corinto";
+        const COL_CONTEOS = "conteos_renta_corinto";
+
+        const BARCODE_FORMATS = [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.ITF
+        ];
+
+        let userRole = "";
+        let colaboradorNombre = "";
+        let zonaTrabajo = "General";
+        let currentScannedCode = "";
+        let isProcessing = false;
+        let scanner = null;
+        let catalogoCache = [];
+
+        (function initSavedLogin() {
+            try {
+                const saved = JSON.parse(localStorage.getItem("renta_corinto_login") || "null");
+                if (saved) {
+                    document.getElementById("colaborador-select").value = saved.col || "Supervisor";
+                    document.getElementById("zona-input").value = saved.zona || "";
+                    document.getElementById("pin").value = saved.pin || "";
+                }
+            } catch (_) {}
+            document.getElementById("hero-date").innerText =
+                new Date().toLocaleDateString("es-SV", { weekday: "long", day: "2-digit", month: "short" }) + " · Corinto";
+        })();
+
+        function toggleTheme() { document.body.classList.toggle("dark"); }
+        function togglePin() {
+            const inp = document.getElementById("pin");
+            inp.type = inp.type === "password" ? "text" : "password";
+        }
+
+        function irSeccion(sec) {
+            document.querySelectorAll(".rail-btn").forEach(b => b.classList.remove("active"));
+            if (sec === "scan") {
+                document.getElementById("nav-scan").classList.add("active");
+                document.getElementById("sec-scan").scrollIntoView({ behavior: "smooth" });
+            } else if (sec === "search") {
+                document.getElementById("nav-search").classList.add("active");
+                document.getElementById("search-name-input").focus();
+            } else if (sec === "admin" && userRole === "ADMIN") {
+                const p = document.getElementById("admin-panel");
+                p.style.display = p.style.display === "block" ? "none" : "block";
+                document.getElementById("nav-admin").classList.add("active");
+                p.scrollIntoView({ behavior: "smooth" });
+            }
+        }
+
+        function access() {
+            const pin = document.getElementById("pin").value.trim();
+            colaboradorNombre = document.getElementById("colaborador-select").value;
+            zonaTrabajo = (document.getElementById("zona-input").value || "General").trim();
+
+            if (pin === "1234") {
+                userRole = "ADMIN";
+                document.getElementById("nav-admin").style.display = "flex";
+            } else if (["5555", "6666", "7777", "8888", "9999"].includes(pin)) {
+                userRole = "COLABORADOR";
+            } else {
+                return alert("PIN no válido.");
+            }
+
+            if (document.getElementById("remember-me").checked) {
+                localStorage.setItem("renta_corinto_login", JSON.stringify({ col: colaboradorNombre, zona: zonaTrabajo, pin }));
+            }
+
+            document.getElementById("hero-user").innerText = colaboradorNombre;
+            document.getElementById("hero-zona").innerText = zonaTrabajo;
+            document.getElementById("login-screen").style.display = "none";
+            document.getElementById("app-shell").style.display = "block";
+
+            cargarCatalogoCache(false);
+            initScanner();
+        }
+
+        function actualizarStats() {
+            const total = catalogoCache.length;
+            const contados = catalogoCache.filter(p => p.contado === true).length;
+            const mios = catalogoCache.filter(p => p.contadoPor === colaboradorNombre).length;
+            const valor = catalogoCache.reduce((acc, p) => acc + (Number(p.stock || 0) * Number(p.costo || 0)), 0);
+            const pct = total ? Math.round((contados / total) * 100) : 0;
+
+            document.getElementById("stat-total").innerText = total;
+            document.getElementById("stat-contados").innerText = contados;
+            document.getElementById("stat-mios").innerText = mios;
+            document.getElementById("mini-pendientes").innerText = Math.max(0, total - contados);
+            document.getElementById("stat-valor").innerText = "$" + valor.toFixed(2);
+            document.getElementById("stat-pct").innerText = pct + "%";
+            document.getElementById("ring-pct").style.setProperty("--pct", pct + "%");
+        }
+
+        async function cargarCatalogoCache(mostrarAviso) {
+            try {
+                const snap = await db.collection(COL_INVENTARIO).get();
+                catalogoCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                actualizarStats();
+                if (mostrarAviso) alert(`Base sincronizada: ${catalogoCache.length} productos.`);
+            } catch (e) {
+                if (mostrarAviso) alert("No se pudo sincronizar: " + e.message);
+            }
+        }
+
+        async function detenerEscanerSeguro() {
+            if (!scanner) return;
+            try { if (scanner.isScanning) await scanner.stop(); } catch (_) {}
+        }
+
+        async function initScanner() {
+            const status = document.getElementById("scan-status");
+            status.innerText = "Iniciando cámara (solo códigos de barras)...";
+            isProcessing = false;
+            await detenerEscanerSeguro();
+
+            scanner = new Html5Qrcode("reader", {
+                formatsToSupport: BARCODE_FORMATS,
+                experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+                verbose: false
+            });
+
+            try {
+                await scanner.start(
+                    { facingMode: "environment" },
+                    { fps: 12, qrbox: { width: 280, height: 110 }, aspectRatio: 1.777 },
+                    (decodedText) => onScan(decodedText),
+                    () => {}
+                );
+                status.innerText = "Apunta al código de barras...";
+            } catch (_) {
+                status.innerText = "Cámara no disponible; usa búsqueda por código o nombre.";
+            }
+        }
+
+        function buscarManual() {
+            const code = document.getElementById("search-name-input").value.trim();
+            if (!code) return alert("Ingresa un código.");
+            onScan(code);
+        }
+
+        let searchTimeout = null;
+        function buscarPorNombre(query) {
+            const box = document.getElementById("name-results-box");
+            const q = (query || "").trim().toLowerCase();
+            if (q.length < 2) { box.style.display = "none"; return; }
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const matches = catalogoCache.filter(p =>
+                    (p.nombre || "").toLowerCase().includes(q) || p.id.toLowerCase().includes(q)
+                );
+                if (!matches.length) {
+                    box.innerHTML = `<div class="search-result-item" style="color:var(--muted);">Sin coincidencias</div>`;
+                    box.style.display = "block";
+                    return;
+                }
+                box.innerHTML = matches.slice(0, 12).map(p => `
+                    <div class="search-result-item" onclick="onScan('${p.id}')">
+                        <strong>${p.nombre || "Sin nombre"}</strong> ${p.contado ? "✅" : ""}<br>
+                        <span class="item-code">Código: ${p.id} · Stock: ${p.stock ?? 0} · Costo: $${Number(p.costo || 0).toFixed(2)}</span>
+                    </div>
+                `).join("");
+                box.style.display = "block";
+            }, 150);
+        }
+
+        async function onScan(code) {
+            if (isProcessing) return;
+            isProcessing = true;
+            document.getElementById("name-results-box").style.display = "none";
+
+            const cleanCode = String(code || "").trim().replace(/[^A-Za-z0-9-_]/g, "");
+            if (!cleanCode) { isProcessing = false; return alert("Código inválido."); }
+            currentScannedCode = cleanCode;
+
+            await detenerEscanerSeguro();
+            const doc = await db.collection(COL_INVENTARIO).doc(cleanCode).get();
+
+            if (doc.exists) {
+                const p = doc.data();
+                document.getElementById("res-nombre").innerText = p.nombre || "Sin nombre";
+                document.getElementById("res-precio-input").value = Number(p.precio || 0).toFixed(2);
+                document.getElementById("res-costo-input").value = Number(p.costo || 0).toFixed(2);
+                document.getElementById("res-stock-input").value = Number(p.stock || 0);
+                document.getElementById("res-sumar-input").value = "";
+                document.getElementById("res-id").innerText = `Código: ${cleanCode} · Último: ${p.contadoPor || "Pendiente"}`;
+                document.getElementById("result-card").style.display = "block";
+                document.getElementById("create-card").style.display = "none";
+            } else {
+                document.getElementById("create-id").innerText = `Código: ${cleanCode}`;
+                document.getElementById("new-nombre").value = "";
+                document.getElementById("new-precio").value = "0.00";
+                document.getElementById("new-costo").value = "0.00";
+                document.getElementById("new-stock").value = "1";
+                document.getElementById("create-card").style.display = "block";
+                document.getElementById("result-card").style.display = "none";
+            }
+            if (navigator.vibrate) navigator.vibrate(80);
+        }
+
+        async function guardarConteo(esSuma) {
+            const precio = parseFloat(document.getElementById("res-precio-input").value);
+            const costo = parseFloat(document.getElementById("res-costo-input").value);
+            const stockBase = parseFloat(document.getElementById("res-stock-input").value);
+            const sumar = parseFloat(document.getElementById("res-sumar-input").value);
+
+            if ([precio, costo, stockBase].some(Number.isNaN)) return alert("Revisa los valores numéricos.");
+            const stockFinal = Math.max(0, esSuma ? stockBase + (Number.isNaN(sumar) ? 0 : sumar) : stockBase);
+
+            const payload = {
+                precio: Number(precio.toFixed(2)),
+                costo: Number(costo.toFixed(2)),
+                stock: stockFinal,
+                contado: true,
+                contadoPor: colaboradorNombre,
+                zona: zonaTrabajo,
+                actualizadoEn: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            await db.collection(COL_INVENTARIO).doc(currentScannedCode).set(payload, { merge: true });
+            await db.collection(COL_CONTEOS).add({
+                codigo: currentScannedCode,
+                nombre: document.getElementById("res-nombre").innerText,
+                modo: esSuma ? "SUMA" : "FIJAR",
+                cantidad: esSuma ? (sumar || 0) : stockFinal,
+                stockResultante: stockFinal,
+                colaborador: colaboradorNombre,
+                zona: zonaTrabajo,
+                fecha: new Date().toISOString()
+            });
+
+            const idx = catalogoCache.findIndex(x => x.id === currentScannedCode);
+            if (idx > -1) catalogoCache[idx] = { ...catalogoCache[idx], ...payload };
+            actualizarStats();
+            alert("Cantidad guardada.");
+            resetScanner();
+        }
+
+        async function guardarNuevoProducto() {
+            const nombre = document.getElementById("new-nombre").value.trim();
+            const precio = parseFloat(document.getElementById("new-precio").value);
+            const costo = parseFloat(document.getElementById("new-costo").value);
+            const stock = parseFloat(document.getElementById("new-stock").value);
+            if (!nombre || [precio, costo, stock].some(Number.isNaN)) return alert("Completa todos los campos.");
+
+            const prod = {
+                nombre,
+                precio: Number(precio.toFixed(2)),
+                costo: Number(costo.toFixed(2)),
+                stock: Math.max(0, stock),
+                contado: true,
+                contadoPor: colaboradorNombre,
+                zona: zonaTrabajo,
+                actualizadoEn: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            await db.collection(COL_INVENTARIO).doc(currentScannedCode).set(prod, { merge: true });
+            catalogoCache.push({ id: currentScannedCode, ...prod });
+            actualizarStats();
+            alert("Producto agregado al conteo.");
+            resetScanner();
+        }
+
+        function resetScanner() {
+            document.getElementById("result-card").style.display = "none";
+            document.getElementById("create-card").style.display = "none";
+            document.getElementById("search-name-input").value = "";
+            document.getElementById("name-results-box").style.display = "none";
+            initScanner();
+        }
+
+        function normalizarFila(row) {
+            const map = {};
+            Object.keys(row).forEach(k => { map[k.trim().toLowerCase()] = row[k]; });
+            const codigo = String(map.codigo || map["código"] || map.code || map.barcode || map.id || "").trim().replace(/[^A-Za-z0-9-_]/g, "");
+            const nombre = String(map.nombre || map.descripcion || map["descripción"] || map.producto || "S/N").trim();
+            const precio = Number(String(map.precio || map.precio_venta || map.venta || 0).replace(/[$,]/g, "")) || 0;
+            const stock = Number(String(map.stock || map.existencia || map.cantidad || 0).replace(/,/g, "")) || 0;
+            const costo = Number(String(map.costo || map.costo_compra || map.costo_u || 0).replace(/[$,]/g, "")) || 0;
+            return { codigo, nombre, precio, stock, costo };
+        }
+
+        async function uploadBaseFile() {
+            const file = document.getElementById("baseFile").files[0];
+            if (!file) return alert("Selecciona un archivo CSV, XLSX o XLS.");
+
+            const monitor = document.getElementById("monitor-consola");
+            const bar = document.getElementById("prog-bar");
+            const btn = document.getElementById("upload-btn");
+            btn.disabled = true;
+            monitor.style.display = "block";
+            document.getElementById("prog-container").style.display = "block";
+            monitor.innerHTML = "> Leyendo base...<br>";
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: "array" });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+                    let batch = db.batch();
+                    let batchCount = 0;
+                    let saved = 0;
+
+                    for (let i = 0; i < rows.length; i++) {
+                        const item = normalizarFila(rows[i]);
+                        if (!item.codigo || item.codigo.length < 2) continue;
+
+                        const ref = db.collection(COL_INVENTARIO).doc(item.codigo);
+                        batch.set(ref, { nombre: item.nombre, precio: item.precio, stock: item.stock, costo: item.costo, contado: false }, { merge: true });
+                        batchCount++;
+                        saved++;
+
+                        if (batchCount === 300 || i === rows.length - 1) {
+                            await batch.commit();
+                            batch = db.batch();
+                            batchCount = 0;
+                            bar.style.width = Math.round(((i + 1) / rows.length) * 100) + "%";
+                            monitor.innerHTML += `> Cargados ${saved} registros...<br>`;
+                            monitor.scrollTop = monitor.scrollHeight;
+                        }
+                    }
+                    await cargarCatalogoCache(false);
+                    alert(`Base cargada (${saved} productos).`);
+                } catch (err) {
+                    monitor.innerHTML += `!! ERROR: ${err.message}<br>`;
+                } finally {
+                    btn.disabled = false;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function exportarPDFRenta() {
+            const snap = await db.collection(COL_INVENTARIO).get();
+            const consolidado = new Map();
+            snap.docs.forEach(d => {
+                const p = d.data() || {};
+                const codigo = String(d.id || p.codigo || "").trim();
+                if (!codigo) return;
+                consolidado.set(codigo, {
+                    codigo,
+                    nombre: String(p.nombre || p.descripcion || "S/N").trim(),
+                    stock: Number(p.stock ?? p.existencia ?? 0) || 0,
+                    costo: Number(p.costo ?? 0) || 0
+                });
+            });
+
+            const items = Array.from(consolidado.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }));
+            let totalStock = 0, totalGeneral = 0;
+
+            const rowsHtml = items.map(item => {
+                const total = item.costo * item.stock;
+                totalStock += item.stock;
+                totalGeneral += total;
+                return `<tr><td>${item.codigo}</td><td>${item.nombre}</td><td class="num">${item.stock}</td><td class="num">$${item.costo.toFixed(2)}</td><td class="num">$${total.toFixed(2)}</td></tr>`;
+            }).join("");
+
+            const area = document.getElementById("pdf-report-area");
+            area.innerHTML = `
+                <h1>Reporte Único de Inventario — Super Toñita (Corinto)</h1>
+                <div class="meta">Declaración de Renta · Fecha: ${new Date().toLocaleString("es-SV")} · Productos: ${items.length}</div>
+                <table>
+                    <thead><tr><th>Código</th><th>Nombre</th><th class="num">Stock</th><th class="num">Costo</th><th class="num">Total</th></tr></thead>
+                    <tbody>${rowsHtml}</tbody>
+                    <tfoot><tr><td colspan="2">TOTAL GENERAL</td><td class="num">${totalStock}</td><td class="num">—</td><td class="num">$${totalGeneral.toFixed(2)}</td></tr></tfoot>
+                </table>
+            `;
+            window.print();
+        }
+
+        async function downloadExcel() {
+            const snap = await db.collection(COL_INVENTARIO).get();
+            let totalStock = 0, totalGeneral = 0;
+            const data = snap.docs.map(d => {
+                const p = d.data() || {};
+                const stock = Number(p.stock ?? p.existencia ?? 0) || 0;
+                const costo = Number(p.costo ?? 0) || 0;
+                const total = stock * costo;
+                totalStock += stock;
+                totalGeneral += total;
+                return { Codigo: d.id, Nombre: String(p.nombre || p.descripcion || "S/N").trim(), Stock: stock, Costo: Number(costo.toFixed(2)), Total: Number(total.toFixed(2)) };
+            });
+            data.push({ Codigo: "TOTAL GENERAL", Nombre: "", Stock: totalStock, Costo: "", Total: Number(totalGeneral.toFixed(2)) });
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Renta_Corinto");
+            XLSX.writeFile(wb, "Inventario_Renta_Corinto.xlsx");
+        }
+    </script>
+</body>
+</html>

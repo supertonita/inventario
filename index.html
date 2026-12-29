@@ -4,6 +4,124 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Inventario Renta - Corinto</title>
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Renta Corinto">
+    <meta name="application-name" content="Renta Corinto">
+    <meta name="theme-color" content="#0b1324">
+
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="">
+    <link id="manifestLink" rel="manifest" href="">
+
+    <script>
+      (function configurarIconoRentaCorinto() {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        function roundRectPath(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        const bg = ctx.createRadialGradient(170, 130, 40, 256, 256, 360);
+        bg.addColorStop(0, '#1e3a8a');
+        bg.addColorStop(0.55, '#0b1324');
+        bg.addColorStop(1, '#050912');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.35)';
+        ctx.lineWidth = 10;
+        roundRectPath(24, 24, size - 48, size - 48, 112);
+        ctx.stroke();
+
+        const pad = 76;
+        const cardGrad = ctx.createLinearGradient(pad, pad, size - pad, size - pad);
+        cardGrad.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
+        cardGrad.addColorStop(1, 'rgba(15, 23, 42, 0.96)');
+        ctx.fillStyle = cardGrad;
+        ctx.shadowColor = 'rgba(37, 99, 235, 0.45)';
+        ctx.shadowBlur = 32;
+        roundRectPath(pad, pad, size - pad * 2, size - pad * 2, 84);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        const m = 114, len = 46, r = size - 114;
+        ctx.beginPath(); ctx.moveTo(m, m + len); ctx.lineTo(m, m); ctx.lineTo(m + len, m); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r - len, m); ctx.lineTo(r, m); ctx.lineTo(r, m + len); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(m, r - len); ctx.lineTo(m, r); ctx.lineTo(m + len, r); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r - len, r); ctx.lineTo(r, r); ctx.lineTo(r, r - len); ctx.stroke();
+
+        const bars = [
+          [142, 16], [170, 8], [190, 20], [224, 6], [242, 16],
+          [272, 10], [294, 22], [328, 8], [348, 14]
+        ];
+        ctx.fillStyle = '#f8fafc';
+        bars.forEach(([x, w]) => {
+          roundRectPath(x, 162, w, 152, 5);
+          ctx.fill();
+        });
+
+        const laserGrad = ctx.createLinearGradient(118, 0, 394, 0);
+        laserGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+        laserGrad.addColorStop(0.5, '#34d399');
+        laserGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = laserGrad;
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 18;
+        ctx.fillRect(118, 234, 276, 8);
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#10b981';
+        roundRectPath(136, 344, 240, 56, 28);
+        ctx.fill();
+
+        ctx.fillStyle = '#050912';
+        ctx.font = '900 26px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CORINTO · IR', 256, 373);
+
+        const pngDataUrl = canvas.toDataURL('image/png');
+        const appleLink = document.getElementById('appleTouchIconLink');
+        if (appleLink) appleLink.href = pngDataUrl;
+
+        const manifestObj = {
+          name: 'Inventario Renta - Corinto',
+          short_name: 'Renta Corinto',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#070d19',
+          theme_color: '#0b1324',
+          icons: [
+            {
+              src: pngDataUrl,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestEl = document.getElementById('manifestLink');
+        if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
+      })();
+    </script>
+
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <script src="https://unpkg.com/html5-qrcode"></script>
@@ -50,7 +168,6 @@
             background-attachment: fixed;
         }
 
-        /* Orbes decorativos estilo imagen 1 */
         .orb {
             position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
             background: linear-gradient(135deg, rgba(255,255,255,0.7), rgba(59,130,246,0.18));
@@ -61,7 +178,6 @@
         .orb-2 { width: 130px; height: 130px; top: 28%; right: -45px; }
         .orb-3 { width: 240px; height: 240px; bottom: -90px; left: -70px; }
 
-        /* LOGIN PRO (inspirado en image_0b1d21.jpg) */
         #login-screen {
             position: fixed; inset: 0; z-index: 1000;
             display: flex; align-items: center; justify-content: center; padding: 22px;
@@ -128,7 +244,6 @@
             color: var(--muted); text-transform: uppercase; font-weight: 600;
         }
 
-        /* PANTALLA PRINCIPAL BENTO ) */
         .app-shell { position: relative; z-index: 1; max-width: 720px; margin: auto; padding: 16px 15px 40px; display: none; }
         .hero-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
         .hero-greet { font-size: 0.9rem; color: var(--muted); margin: 0; }
@@ -238,19 +353,18 @@
 
     <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
 
-    <!-- LOGIN -->
     <div id="login-screen">
         <div class="login-card">
-            <div class="brand-cube"></div>
-            <h1 class="login-title">Sucursal  Corinto</h1>
-            <p class="login-sub">Super Toñita </p>
+            <div class="brand-cube">📦</div>
+            <h1 class="login-title">Sucursal Corinto</h1>
+            <p class="login-sub">Super Toñita</p>
 
             <div class="neu-field">
-                <span class="ico"></span>
+                <span class="ico">👤</span>
                 <select id="colaborador-select">
-                    <option value="Supervisor">Supervisor Francisco </option>
+                    <option value="Supervisor">Supervisor Francisco</option>
                     <option value="Colaborador 1">Jessi</option>
-                    <option value="Colaborador 2">Jorge Reyes </option>
+                    <option value="Colaborador 2">Jorge Reyes</option>
                     <option value="Colaborador 3">Marcos</option>
                     <option value="Colaborador 4">Daniel</option>
                     <option value="Colaborador 5">Colaborador 5</option>
@@ -259,13 +373,13 @@
 
             <div class="neu-field">
                 <span class="ico">📍</span>
-                <input type="text" id="zona-input" placeholder="">
+                <input type="text" id="zona-input" placeholder="Zona o pasillo">
             </div>
 
             <div class="neu-field">
                 <span class="ico">🔒</span>
-                <input type="password" id="pin" placeholder="">
-                <button type="button" class="eye-btn" onclick="togglePin()"></button>
+                <input type="password" id="pin" placeholder="PIN de acceso">
+                <button type="button" class="eye-btn" onclick="togglePin()">👁️</button>
             </div>
 
             <div class="login-meta">
@@ -282,7 +396,6 @@
         </div>
     </div>
 
-    <!-- PANTALLA PRINCIPAL -->
     <div class="app-shell" id="app-shell">
         <div class="hero-header">
             <div>
@@ -304,7 +417,6 @@
             </nav>
 
             <div class="main-col">
-                <!-- Widget circular oscuro estilo imagen 2 -->
                 <div class="ring-widget">
                     <div class="ring-circle" id="ring-pct" style="--pct:0%;">
                         <div class="ring-text">
@@ -330,13 +442,11 @@
                     </div>
                 </div>
 
-                <!-- Escáner -->
                 <div class="bento-card" id="sec-scan">
                     <div id="reader"></div>
                     <div id="scan-status" class="scan-status">Esperando código de barras...</div>
                 </div>
 
-                <!-- Búsqueda -->
                 <div class="bento-card" id="sec-search">
                     <div class="input-group" style="margin:0;">
                         <label>🔍 Buscar por código o nombre</label>
@@ -346,7 +456,6 @@
                     <button class="act btn-blue" onclick="buscarManual()">Buscar código exacto</button>
                 </div>
 
-                <!-- Tarjeta producto encontrado -->
                 <div id="result-card" class="bento-card card">
                     <h2 id="res-nombre" style="margin:0 0 10px;"></h2>
                     <div class="row-2">
@@ -365,7 +474,6 @@
                     <button class="act btn-gray" onclick="resetScanner()">CONTINUAR</button>
                 </div>
 
-                <!-- Tarjeta producto nuevo -->
                 <div id="create-card" class="bento-card card">
                     <h2 style="color:#ef4444; margin:0 0 6px;">NO ESTÁ EN LA BASE</h2>
                     <p id="create-id" class="item-code"></p>
@@ -379,7 +487,6 @@
                     <button class="act btn-gray" onclick="resetScanner()">CANCELAR</button>
                 </div>
 
-                <!-- Panel Admin / Renta -->
                 <div class="bento-card" id="admin-panel">
                     <h3 style="margin:0 0 10px;">Cierre y Exportación · Corinto</h3>
                     <div class="row-2">
@@ -809,3 +916,4 @@
     </script>
 </body>
 </html>
+```[cite: 2]

@@ -4,127 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Inventario Renta - Corinto</title>
-
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Renta Corinto">
-    <meta name="application-name" content="Renta Corinto">
-    <meta name="theme-color" content="#0b1324">
-
-    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="">
-    <link id="manifestLink" rel="manifest" href="">
-
-    <script>
-      (function configurarIconoRentaCorinto() {
-        const size = 512;
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-
-        function roundRectPath(x, y, w, h, r) {
-          ctx.beginPath();
-          ctx.moveTo(x + r, y);
-          ctx.arcTo(x + w, y, x + w, y + h, r);
-          ctx.arcTo(x + w, y + h, x, y + h, r);
-          ctx.arcTo(x, y + h, x, y, r);
-          ctx.arcTo(x, y, x + w, y, r);
-          ctx.closePath();
-        }
-
-        const bg = ctx.createRadialGradient(170, 130, 40, 256, 256, 360);
-        bg.addColorStop(0, '#1e3a8a');
-        bg.addColorStop(0.55, '#0b1324');
-        bg.addColorStop(1, '#050912');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, size, size);
-
-        ctx.strokeStyle = 'rgba(96, 165, 250, 0.35)';
-        ctx.lineWidth = 10;
-        roundRectPath(24, 24, size - 48, size - 48, 112);
-        ctx.stroke();
-
-        const pad = 76;
-        const cardGrad = ctx.createLinearGradient(pad, pad, size - pad, size - pad);
-        cardGrad.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
-        cardGrad.addColorStop(1, 'rgba(15, 23, 42, 0.96)');
-        ctx.fillStyle = cardGrad;
-        ctx.shadowColor = 'rgba(37, 99, 235, 0.45)';
-        ctx.shadowBlur = 32;
-        roundRectPath(pad, pad, size - pad * 2, size - pad * 2, 84);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 14;
-        ctx.lineCap = 'round';
-        const m = 114, len = 46, r = size - 114;
-        ctx.beginPath(); ctx.moveTo(m, m + len); ctx.lineTo(m, m); ctx.lineTo(m + len, m); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(r - len, m); ctx.lineTo(r, m); ctx.lineTo(r, m + len); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(m, r - len); ctx.lineTo(m, r); ctx.lineTo(m + len, r); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(r - len, r); ctx.lineTo(r, r); ctx.lineTo(r, r - len); ctx.stroke();
-
-        const bars = [
-          [142, 16], [170, 8], [190, 20], [224, 6], [242, 16],
-          [272, 10], [294, 22], [328, 8], [348, 14]
-        ];
-        ctx.fillStyle = '#f8fafc';
-        bars.forEach(([x, w]) => {
-          roundRectPath(x, 162, w, 152, 5);
-          ctx.fill();
-        });
-
-        const laserGrad = ctx.createLinearGradient(118, 0, 394, 0);
-        laserGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
-        laserGrad.addColorStop(0.5, '#34d399');
-        laserGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
-        ctx.fillStyle = laserGrad;
-        ctx.shadowColor = '#10b981';
-        ctx.shadowBlur = 18;
-        ctx.fillRect(118, 234, 276, 8);
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = '#10b981';
-        roundRectPath(136, 344, 240, 56, 28);
-        ctx.fill();
-
-        ctx.fillStyle = '#050912';
-        ctx.font = '900 26px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('CORINTO · IR', 256, 373);
-
-        const pngDataUrl = canvas.toDataURL('image/png');
-        const appleLink = document.getElementById('appleTouchIconLink');
-        if (appleLink) appleLink.href = pngDataUrl;
-
-        const manifestObj = {
-          name: 'Inventario Renta - Corinto',
-          short_name: 'Renta Corinto',
-          start_url: './',
-          display: 'standalone',
-          background_color: '#070d19',
-          theme_color: '#0b1324',
-          icons: [
-            {
-              src: pngDataUrl,
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any maskable'
-            }
-          ]
-        };
-
-        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-        const manifestEl = document.getElementById('manifestLink');
-        if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
-      })();
-    </script>
-
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style>
@@ -295,7 +177,7 @@
         .bento-card b.big { display: block; font-size: 1.35rem; color: var(--accent); }
         .bento-card span.lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 
-        #reader { width: 100% !important; border-radius: 20px; overflow: hidden; background: #000; }
+        #reader { width: 100% !important; min-height: 240px; border-radius: 20px; overflow: hidden; background: #000; }
         .scan-status { margin-top: 10px; font-size: 0.86rem; color: var(--muted); text-align: center; font-weight: 700; }
 
         .input-group { margin: 10px 0; text-align: left; }
@@ -353,9 +235,10 @@
 
     <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
 
+    <!-- LOGIN -->
     <div id="login-screen">
         <div class="login-card">
-            <div class="brand-cube">📦</div>
+            <div class="brand-cube"></div>
             <h1 class="login-title">Sucursal Corinto</h1>
             <p class="login-sub">Super Toñita</p>
 
@@ -378,8 +261,8 @@
 
             <div class="neu-field">
                 <span class="ico">🔒</span>
-                <input type="password" id="pin" placeholder="PIN de acceso">
-                <button type="button" class="eye-btn" onclick="togglePin()">👁️</button>
+                <input type="password" id="pin" placeholder="PIN">
+                <button type="button" class="eye-btn" onclick="togglePin()">👁</button>
             </div>
 
             <div class="login-meta">
@@ -396,6 +279,7 @@
         </div>
     </div>
 
+    <!-- PANTALLA PRINCIPAL -->
     <div class="app-shell" id="app-shell">
         <div class="hero-header">
             <div>
@@ -442,11 +326,13 @@
                     </div>
                 </div>
 
+                <!-- Escáner -->
                 <div class="bento-card" id="sec-scan">
                     <div id="reader"></div>
                     <div id="scan-status" class="scan-status">Esperando código de barras...</div>
                 </div>
 
+                <!-- Búsqueda -->
                 <div class="bento-card" id="sec-search">
                     <div class="input-group" style="margin:0;">
                         <label>🔍 Buscar por código o nombre</label>
@@ -456,6 +342,7 @@
                     <button class="act btn-blue" onclick="buscarManual()">Buscar código exacto</button>
                 </div>
 
+                <!-- Tarjeta producto encontrado -->
                 <div id="result-card" class="bento-card card">
                     <h2 id="res-nombre" style="margin:0 0 10px;"></h2>
                     <div class="row-2">
@@ -474,6 +361,7 @@
                     <button class="act btn-gray" onclick="resetScanner()">CONTINUAR</button>
                 </div>
 
+                <!-- Tarjeta producto nuevo -->
                 <div id="create-card" class="bento-card card">
                     <h2 style="color:#ef4444; margin:0 0 6px;">NO ESTÁ EN LA BASE</h2>
                     <p id="create-id" class="item-code"></p>
@@ -487,6 +375,7 @@
                     <button class="act btn-gray" onclick="resetScanner()">CANCELAR</button>
                 </div>
 
+                <!-- Panel Admin / Renta -->
                 <div class="bento-card" id="admin-panel">
                     <h3 style="margin:0 0 10px;">Cierre y Exportación · Corinto</h3>
                     <div class="row-2">
@@ -522,13 +411,13 @@
         const COL_CONTEOS = "conteos_renta_corinto";
 
         const BARCODE_FORMATS = [
-            Html5QrcodeSupportedFormats.EAN_13,
-            Html5QrcodeSupportedFormats.EAN_8,
-            Html5QrcodeSupportedFormats.UPC_A,
-            Html5QrcodeSupportedFormats.UPC_E,
-            Html5QrcodeSupportedFormats.CODE_128,
-            Html5QrcodeSupportedFormats.CODE_39,
-            Html5QrcodeSupportedFormats.ITF
+            'ean_13',
+            'ean_8',
+            'upc_a',
+            'upc_e',
+            'code_128',
+            'code_39',
+            'itf'
         ];
 
         let userRole = "";
@@ -628,65 +517,119 @@
             }
         }
 
+        let streamCamaraActiva = null;
+        let loopEscaneoId = null;
+        let zxingReaderInstancia = null;
+
         async function detenerEscanerSeguro() {
-            if (!scanner) return;
-            try { if (scanner.isScanning) await scanner.stop(); } catch (_) {}
+            if (loopEscaneoId) {
+                cancelAnimationFrame(loopEscaneoId);
+                loopEscaneoId = null;
+            }
+            if (streamCamaraActiva) {
+                try { streamCamaraActiva.getTracks().forEach(t => t.stop()); } catch (_) {}
+                streamCamaraActiva = null;
+            }
+            const videoEl = document.getElementById("videoEscanerInv");
+            if (videoEl) {
+                try { videoEl.srcObject = null; } catch (_) {}
+            }
+            zxingReaderInstancia = null;
+            scanner = null;
         }
 
         async function initScanner() {
             const status = document.getElementById("scan-status");
-            status.innerText = "Iniciando cámara (solo códigos de barras)...";
+            const readerEl = document.getElementById("reader");
+            if (!status || !readerEl) return;
+
+            status.innerText = "Iniciando cámara rápida...";
             isProcessing = false;
             await detenerEscanerSeguro();
 
-            scanner = new Html5Qrcode("reader", {
-                formatsToSupport: BARCODE_FORMATS,
-                experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-                verbose: false
-            });
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                status.innerText = "Cámara no disponible. Usa el buscador manual.";
+                return;
+            }
+
+            readerEl.innerHTML = `<video id="videoEscanerInv" playsinline autoplay muted style="width:100%; height:100%; object-fit:cover; display:block; background:#000;"></video>`;
+            const videoEl = document.getElementById("videoEscanerInv");
 
             try {
-                await scanner.start(
-                    { facingMode: "environment" },
-                    { fps: 12, qrbox: { width: 280, height: 110 }, aspectRatio: 1.777 },
-                    (decodedText) => onScan(decodedText),
-                    () => {}
-                );
-                status.innerText = "Apunta al código de barras...";
-            } catch (_) {
-                status.innerText = "Cámara no disponible; usa búsqueda por código o nombre.";
-            }
-        }
-
-        function buscarManual() {
-            const code = document.getElementById("search-name-input").value.trim();
-            if (!code) return alert("Ingresa un código.");
-            onScan(code);
-        }
-
-        let searchTimeout = null;
-        function buscarPorNombre(query) {
-            const box = document.getElementById("name-results-box");
-            const q = (query || "").trim().toLowerCase();
-            if (q.length < 2) { box.style.display = "none"; return; }
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => {
-                const matches = catalogoCache.filter(p =>
-                    (p.nombre || "").toLowerCase().includes(q) || p.id.toLowerCase().includes(q)
-                );
-                if (!matches.length) {
-                    box.innerHTML = `<div class="search-result-item" style="color:var(--muted);">Sin coincidencias</div>`;
-                    box.style.display = "block";
-                    return;
+                try {
+                    streamCamaraActiva = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                    });
+                } catch (_) {
+                    streamCamaraActiva = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: { facingMode: "environment" }
+                    });
                 }
-                box.innerHTML = matches.slice(0, 12).map(p => `
-                    <div class="search-result-item" onclick="onScan('${p.id}')">
-                        <strong>${p.nombre || "Sin nombre"}</strong> ${p.contado ? "✅" : ""}<br>
-                        <span class="item-code">Código: ${p.id} · Stock: ${p.stock ?? 0} · Costo: $${Number(p.costo || 0).toFixed(2)}</span>
-                    </div>
-                `).join("");
-                box.style.display = "block";
-            }, 150);
+
+                videoEl.srcObject = streamCamaraActiva;
+                await videoEl.play();
+                status.innerText = "Cámara lista — apunta al código de barras";
+
+                const tieneDetectorNativo = ("BarcodeDetector" in window);
+                let detectorNativo = null;
+                if (tieneDetectorNativo) {
+                    try { detectorNativo = new window.BarcodeDetector({ formats: BARCODE_FORMATS }); }
+                    catch (_) { detectorNativo = new window.BarcodeDetector(); }
+                }
+
+                const canvasTmp = document.createElement("canvas");
+                const ctxTmp = canvasTmp.getContext("2d", { willReadFrequently: true });
+                if (!detectorNativo && window.ZXingBrowser) {
+                    zxingReaderInstancia = new window.ZXingBrowser.BrowserMultiFormatReader();
+                }
+
+                let ultimoCuadroZxing = 0;
+
+                const tickLectura = async () => {
+                    if (isProcessing || !streamCamaraActiva) return;
+                    if (videoEl.readyState >= videoEl.HAVE_ENOUGH_DATA && videoEl.videoWidth > 0) {
+                        try {
+                            if (detectorNativo) {
+                                const codigos = await detectorNativo.detect(videoEl);
+                                if (codigos && codigos.length > 0 && codigos[0].rawValue) {
+                                    const valor = String(codigos[0].rawValue).trim();
+                                    if (valor) {
+                                        await detenerEscanerSeguro();
+                                        await onScan(valor);
+                                        return;
+                                    }
+                                }
+                            } else if (zxingReaderInstancia) {
+                                const ahora = performance.now();
+                                if (ahora - ultimoCuadroZxing > 160) {
+                                    ultimoCuadroZxing = ahora;
+                                    canvasTmp.width = videoEl.videoWidth;
+                                    canvasTmp.height = videoEl.videoHeight;
+                                    ctxTmp.drawImage(videoEl, 0, 0, canvasTmp.width, canvasTmp.height);
+                                    try {
+                                        const res = await zxingReaderInstancia.decodeFromCanvas(canvasTmp);
+                                        if (res && res.getText()) {
+                                            const valor = String(res.getText()).trim();
+                                            if (valor) {
+                                                await detenerEscanerSeguro();
+                                                await onScan(valor);
+                                                return;
+                                            }
+                                        }
+                                    } catch (_) {}
+                                }
+                            }
+                        } catch (_) {}
+                    }
+                    loopEscaneoId = requestAnimationFrame(tickLectura);
+                };
+
+                loopEscaneoId = requestAnimationFrame(tickLectura);
+            } catch (e) {
+                status.innerText = "Error de cámara. Usa el buscador manual.";
+            }
         }
 
         async function onScan(code) {
@@ -721,6 +664,31 @@
                 document.getElementById("result-card").style.display = "none";
             }
             if (navigator.vibrate) navigator.vibrate(80);
+        }
+
+        function buscarPorNombre(q) {
+            const box = document.getElementById("name-results-box");
+            const term = String(q || "").trim().toLowerCase();
+            if (!term) { box.style.display = "none"; return; }
+
+            const matches = catalogoCache.filter(p =>
+                String(p.nombre || "").toLowerCase().includes(term) ||
+                String(p.id || "").toLowerCase().includes(term)
+            ).slice(0, 20);
+
+            if (!matches.length) { box.style.display = "none"; return; }
+            box.innerHTML = matches.map(p => `
+                <div class="search-result-item" onclick="onScan('${p.id}')">
+                    <strong>${p.nombre || "Sin nombre"}</strong>
+                    <div class="item-code">Cód: ${p.id} · Stock: ${Number(p.stock || 0)} · Costo: $${Number(p.costo || 0).toFixed(2)}</div>
+                </div>
+            `).join("");
+            box.style.display = "block";
+        }
+
+        function buscarManual() {
+            const val = document.getElementById("search-name-input").value.trim();
+            if (val) onScan(val);
         }
 
         async function guardarConteo(esSuma) {
@@ -917,3 +885,5 @@
 </body>
 </html>
 ```[cite: 2]
+
+Además incluí las funciones `buscarPorNombre()` y `buscarManual()` (conectadas al input de búsqueda para que no diera error al escribir o presionar Enter) y un `min-height: 240px` en `#reader` para que el recuadro de la cámara siempre se vea bien al abrir en el teléfono[cite: 2].
